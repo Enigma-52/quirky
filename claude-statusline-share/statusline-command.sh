@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Minimal Powerlevel10k-style status line for Claude Code
-# Segments: directory | git branch (+dirty) | model | 5h/7d usage
+# Segments: directory | git branch (+dirty) | model | session spend | 5h/7d usage
 
 export GIT_OPTIONAL_LOCKS=0
 
@@ -8,6 +8,7 @@ input=$(cat)
 
 model=$(echo "$input" | jq -r '.model.display_name')
 cwd=$(echo "$input" | jq -r '.workspace.current_dir')
+session_cost=$(echo "$input" | jq -r '.cost.total_cost_usd // empty')
 five_hour_pct=$(echo "$input" | jq -r '.rate_limits.five_hour.used_percentage // empty')
 five_hour_resets_at=$(echo "$input" | jq -r '.rate_limits.five_hour.resets_at // empty')
 seven_day_pct=$(echo "$input" | jq -r '.rate_limits.seven_day.used_percentage // empty')
@@ -43,6 +44,12 @@ fi
 
 # Model segment
 out="${out}${SEP}${MAGENTA}${model}${RESET}"
+
+# Session spend segment (client-side estimate; not the account credit balance)
+if [ -n "$session_cost" ]; then
+  cost_fmt=$(printf '%.2f' "$session_cost")
+  out="${out}${SEP}${BLUE}[\$] ${cost_fmt}${RESET}"
+fi
 
 # 5-hour rate limit segment
 if [ -n "$five_hour_pct" ]; then
